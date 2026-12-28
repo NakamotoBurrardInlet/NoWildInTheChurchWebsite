@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NO WILD IN THE CHURCH — Live API Map (Vancouver &amp; Lower Mainland)</title>
-  <!-- Leaflet Map CSS & JS -->
+  <title>NO WILD IN THE CHURCH — Vancouver &amp; Lower Mainland Map</title>
+  <!-- Leaflet Map CSS & JS (No API Key Required) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -173,12 +173,6 @@
       gap: 8px;
     }
 
-    .api-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
     input[type="text"], input[type="password"], select {
       width: 100%;
       padding: 8px 12px;
@@ -205,12 +199,32 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #94a3b8;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
       margin-right: 5px;
     }
-    .status-dot.live { background: #10b981; box-shadow: 0 0 6px #10b981; }
-    .status-dot.loading { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
-    .status-dot.error { background: #ef4444; }
+
+    .city-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .city-chip {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .city-chip.active, .city-chip:hover {
+      background: var(--accent);
+      color: #0b0e14;
+      border-color: var(--accent);
+    }
+    [data-theme="light"] .city-chip.active, [data-theme="light"] .city-chip:hover { color: #ffffff; }
 
     .church-list {
       flex: 1;
@@ -428,7 +442,7 @@
   <header>
     <div class="brand">
       <h1>NO WILD IN THE CHURCH</h1>
-      <p>Live OpenStreetMap Overpass API • Vancouver &amp; Lower Mainland, BC</p>
+      <p>Interactive OpenStreetMap Directory • Vancouver &amp; Lower Mainland, BC (No API Key Needed)</p>
     </div>
     <div class="controls-bar">
       <div class="theme-group" role="group" aria-label="Theme Switcher">
@@ -443,13 +457,19 @@
     <!-- Left Scrollable Directory -->
     <aside class="sidebar">
       <div class="sidebar-header">
-        <div class="api-bar">
-          <button class="btn btn-primary" style="flex:1;" onclick="loadChurchesFromMapView()">Search Churches in Current Map View (API)</button>
-          <button class="btn btn-secondary" onclick="loadLowerMainlandPreset()">Load 100+ Lower Mainland</button>
+        <input type="text" id="searchInput" placeholder="Search churches by name, city, or denomination..." oninput="filterChurches()" />
+        <div class="city-chips" id="cityChips">
+          <button class="city-chip active" onclick="setCityFilter('All', this)">All</button>
+          <button class="city-chip" onclick="setCityFilter('Vancouver', this)">Vancouver</button>
+          <button class="city-chip" onclick="setCityFilter('Burnaby', this)">Burnaby</button>
+          <button class="city-chip" onclick="setCityFilter('Surrey', this)">Surrey</button>
+          <button class="city-chip" onclick="setCityFilter('Richmond', this)">Richmond</button>
+          <button class="city-chip" onclick="setCityFilter('North Shore', this)">North Shore</button>
+          <button class="city-chip" onclick="setCityFilter('Coquitlam', this)">Coquitlam</button>
+          <button class="city-chip" onclick="setCityFilter('Langley', this)">Langley</button>
         </div>
-        <input type="text" id="searchInput" placeholder="Filter loaded churches by name, city, denomination..." oninput="filterChurches()" />
         <div class="status-row">
-          <span><span class="status-dot loading" id="statusDot"></span><span id="statusText">Connecting to Overpass API...</span></span>
+          <span><span class="status-dot"></span><span id="statusText">Showing all churches on map</span></span>
           <button class="btn btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="resetMapView()">Reset Map</button>
         </div>
       </div>
@@ -474,10 +494,10 @@
   </main>
 
   <div class="content-sections">
-    <!-- Scripture Widget: Gemini API or Heuristic Mode -->
+    <!-- Scripture Widget: Heuristic Mode or Optional Gemini API -->
     <section class="section-card">
       <h2>Daily Holy Scripture &amp; Reasoning Widget</h2>
-      <p class="section-sub">Enter an optional Google Gemini API key for live scripture commentary, or use the built-in <strong>Heuristic Mode</strong> (no API key needed) for immediate structured explanations.</p>
+      <p class="section-sub">Use the built-in <strong>Heuristic Mode</strong> (no API key needed) for immediate structured explanations, or optionally enter a Google Gemini API key for live scripture commentary.</p>
       <div class="api-grid">
         <div>
           <label for="apiKeyInput" style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">Enter Gemini API Key Here (Optional)</label>
@@ -519,22 +539,67 @@
   </div>
 
   <footer>
-    NO WILD IN THE CHURCH • Live Map Data via OpenStreetMap Overpass API • Always confirm current worship hours directly with each parish or congregation.
+    NO WILD IN THE CHURCH • Built-in Vancouver &amp; Lower Mainland Directory on OpenStreetMap / CARTO • Always confirm current worship hours directly with each parish or congregation.
   </footer>
 
   <script>
-    // 1. Initialize Leaflet Map centered on Vancouver & Lower Mainland
+    // 1. Built-in Church Directory (Vancouver & Lower Mainland, BC) — Renders Instantly With No API Key
+    const churches = [
+      // Vancouver
+      { id: "v1", name: "Christ Church Cathedral", city: "Vancouver", address: "690 Burrard St, Vancouver, BC", denom: "Anglican", lat: 49.2845, lng: -123.1208, schedule: "Sun 8:00 AM, 10:30 AM, 5:30 PM", website: "https://www.thecathedral.ca" },
+      { id: "v2", name: "Holy Rosary Cathedral", city: "Vancouver", address: "646 Richards St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2817, lng: -123.1157, schedule: "Sat 5:10 PM; Sun 8:00, 9:30, 11:00 AM, 6:30 PM", website: "https://holyrosarycathedral.org" },
+      { id: "v3", name: "St. Andrew's-Wesley United Church", city: "Vancouver", address: "1022 Nelson St, Vancouver, BC", denom: "United Church", lat: 49.2810, lng: -123.1268, schedule: "Sun 10:30 AM, 4:00 PM", website: "https://standrewswesley.com" },
+      { id: "v4", name: "First Baptist Church Vancouver", city: "Vancouver", address: "969 Burrard St, Vancouver, BC", denom: "Baptist", lat: 49.2814, lng: -123.1252, schedule: "Sun 9:30 AM, 11:15 AM, 6:00 PM", website: "https://www.firstbaptistvancouver.com" },
+      { id: "v5", name: "Coastal Church Downtown", city: "Vancouver", address: "1160 W Georgia St, Vancouver, BC", denom: "Non-Denominational", lat: 49.2877, lng: -123.1243, schedule: "Sun 9:30 AM, 11:15 AM, 5:00 PM", website: "https://coastalchurch.org" },
+      { id: "v6", name: "St. Patrick's Parish", city: "Vancouver", address: "2881 Main St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2591, lng: -123.1011, schedule: "Sat 5:00 PM; Sun 9:00 AM, 11:00 AM, 5:00 PM", website: "https://stpatsvan.com" },
+      { id: "v7", name: "Tenth Church Mount Pleasant", city: "Vancouver", address: "11 W 10th Ave, Vancouver, BC", denom: "Christian & Missionary Alliance", lat: 49.2618, lng: -123.1055, schedule: "Sun 9:00 AM, 11:00 AM, 6:00 PM", website: "https://www.tenth.ca" },
+      { id: "v8", name: "Grandview Church", city: "Vancouver", address: "1803 E 1st Ave, Vancouver, BC", denom: "Baptist", lat: 49.2696, lng: -123.0680, schedule: "Sun 10:00 AM", website: "https://www.grandviewchurch.ca" },
+      { id: "v9", name: "Westside Church", city: "Vancouver", address: "777 Homer St, Vancouver, BC", denom: "Non-Denominational", lat: 49.2804, lng: -123.1168, schedule: "Sun 9:00 AM, 11:00 AM, 5:00 PM", website: "https://www.westsidechurch.ca" },
+      { id: "v10", name: "St. George's Greek Orthodox Cathedral", city: "Vancouver", address: "4500 Arbutus St, Vancouver, BC", denom: "Greek Orthodox", lat: 49.2449, lng: -123.1537, schedule: "Sun 9:00 AM Matins, 10:00 AM Liturgy", website: "https://stgeorges.bc.ca" },
+      { id: "v11", name: "Canadian Memorial United Church", city: "Vancouver", address: "1806 W 15th Ave, Vancouver, BC", denom: "United Church", lat: 49.2577, lng: -123.1456, schedule: "Sun 10:30 AM", website: "https://www.canadianmemorial.org" },
+      { id: "v12", name: "Kitsilano Christian Community", city: "Vancouver", address: "2728 Yew St, Vancouver, BC", denom: "Christian", lat: 49.2619, lng: -123.1558, schedule: "Sun 10:00 AM", website: "https://kitsilanocc.org" },
+      { id: "v13", name: "Glad Tidings Church", city: "Vancouver", address: "3456 Fraser St, Vancouver, BC", denom: "Pentecostal", lat: 49.2535, lng: -123.0906, schedule: "Sun 10:00 AM", website: "https://gladtidings.ca" },
+      { id: "v14", name: "St. Mary's Parish", city: "Vancouver", address: "5251 Joyce St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2371, lng: -123.0315, schedule: "Sat 5:00 PM; Sun 8:30, 10:00, 11:30 AM", website: "https://stmarysvancouver.ca" },
+      // Burnaby
+      { id: "b1", name: "Willingdon Church", city: "Burnaby", address: "4812 Willingdon Ave, Burnaby, BC", denom: "Mennonite Brethren", lat: 49.2398, lng: -123.0040, schedule: "Sat 5:30 PM; Sun 9:00 AM, 11:00 AM", website: "https://willingdon.org" },
+      { id: "b2", name: "St. Helen's Parish", city: "Burnaby", address: "3860 Triumph St, Burnaby, BC", denom: "Roman Catholic", lat: 49.2842, lng: -123.0185, schedule: "Sat 5:00 PM; Sun 8:30 AM, 10:30 AM, 5:00 PM", website: "https://sthelen.ca" },
+      { id: "b3", name: "Broadway Church", city: "Burnaby", address: "2700 E Broadway, Vancouver/Burnaby border", denom: "Pentecostal", lat: 49.2624, lng: -123.0496, schedule: "Sun 9:00 AM, 11:00 AM", website: "https://broadwaychurch.com" },
+      { id: "b4", name: "Burnaby Alliance Church", city: "Burnaby", address: "8611 Armstrong Ave, Burnaby, BC", denom: "Christian & Missionary Alliance", lat: 49.2305, lng: -122.9277, schedule: "Sun 10:00 AM", website: "https://burnabyalliance.com" },
+      { id: "b5", name: "St. Francis de Sales Parish", city: "Burnaby", address: "6610 Balmoral St, Burnaby, BC", denom: "Roman Catholic", lat: 49.2185, lng: -122.9675, schedule: "Sat 5:00 PM; Sun 9:00 AM, 11:00 AM, 5:00 PM", website: "https://stfrancisdesalesparish.ca" },
+      // Surrey
+      { id: "s1", name: "Peace Portal Alliance Church", city: "Surrey", address: "15128 27B Ave, Surrey, BC", denom: "Christian & Missionary Alliance", lat: 49.0519, lng: -122.8012, schedule: "Sun 9:15 AM, 11:00 AM", website: "https://www.peaceportalalliance.com" },
+      { id: "s2", name: "Our Lady of Good Counsel", city: "Surrey", address: "10460 139 St, Surrey, BC", denom: "Roman Catholic", lat: 49.1924, lng: -122.8364, schedule: "Sat 5:00 PM; Sun 8:00, 9:30, 11:15 AM", website: "https://olgcparish.ca" },
+      { id: "s3", name: "Cloverdale Baptist Church", city: "Surrey", address: "18685 64 Ave, Surrey, BC", denom: "Baptist", lat: 49.1190, lng: -122.7052, schedule: "Sun 9:00 AM, 11:00 AM", website: "https://www.cloverdalebaptist.ca" },
+      { id: "s4", name: "Surrey Alliance Church", city: "Surrey", address: "13474 96 Ave, Surrey, BC", denom: "Christian & Missionary Alliance", lat: 49.1773, lng: -122.8487, schedule: "Sun 10:00 AM", website: "https://surreyalliancechurch.org" },
+      // Richmond
+      { id: "r1", name: "St. Joseph the Worker Parish", city: "Richmond", address: "4451 Williams Rd, Richmond, BC", denom: "Roman Catholic", lat: 49.1404, lng: -123.1753, schedule: "Sat 5:30 PM; Sun 8:00, 9:30, 11:15 AM", website: "https://stjosephtheworker.ca" },
+      { id: "r2", name: "Bethany Baptist Church", city: "Richmond", address: "22680 Westminster Hwy, Richmond, BC", denom: "Baptist", lat: 49.1704, lng: -122.9873, schedule: "Sun 10:00 AM", website: "https://www.bethanybaptist.bc.ca" },
+      { id: "r3", name: "Richmond Pentecostal Church", city: "Richmond", address: "9300 Westminster Hwy, Richmond, BC", denom: "Pentecostal", lat: 49.1701, lng: -123.1205, schedule: "Sun 10:00 AM", website: "https://rpcchurch.ca" },
+      // North Shore
+      { id: "n1", name: "North Shore Alliance Church", city: "North Shore", address: "201 23rd St E, North Vancouver, BC", denom: "Christian & Missionary Alliance", lat: 49.3304, lng: -123.0684, schedule: "Sun 9:00 AM, 11:00 AM", website: "https://nsac.bc.ca" },
+      { id: "n2", name: "Holy Trinity Parish", city: "North Shore", address: "2725 Lonsdale Ave, North Vancouver, BC", denom: "Roman Catholic", lat: 49.3340, lng: -123.0725, schedule: "Sat 5:00 PM; Sun 8:30, 10:30 AM", website: "https://holytrinitynorthvan.ca" },
+      { id: "n3", name: "West Vancouver Baptist Church", city: "North Shore", address: "450 Mathers Ave, West Vancouver, BC", denom: "Baptist", lat: 49.3346, lng: -123.1362, schedule: "Sun 10:30 AM", website: "https://westvanbaptist.com" },
+      // Coquitlam
+      { id: "c1", name: "Our Lady of Fatima Parish", city: "Coquitlam", address: "315 Walker St, Coquitlam, BC", denom: "Roman Catholic", lat: 49.2458, lng: -122.8617, schedule: "Sat 5:00 PM; Sun 9:00 AM, 11:00 AM", website: "https://ourladyoffatimacoquitlam.ca" },
+      { id: "c2", name: "Westwood Community Church", city: "Coquitlam", address: "1294 Johnson St, Coquitlam, BC", denom: "Christian & Missionary Alliance", lat: 49.2903, lng: -122.8110, schedule: "Sun 10:00 AM", website: "https://westwoodchurch.bc.ca" },
+      // Langley
+      { id: "l1", name: "Northview Community Church (Langley)", city: "Langley", address: "32040 Downes Rd, Abbotsford/Langley area", denom: "Mennonite Brethren", lat: 49.0695, lng: -122.3370, schedule: "Sat 6:00 PM; Sun 9:00 AM, 11:00 AM", website: "https://northview.org" },
+      { id: "l2", name: "St. Joseph's Catholic Church", city: "Langley", address: "20676 Fraser Hwy, Langley, BC", denom: "Roman Catholic", lat: 49.1046, lng: -122.6502, schedule: "Sat 5:00 PM; Sun 9:00 AM, 11:00 AM, 5:00 PM", website: "https://stjosephlangley.com" },
+      { id: "l3", name: "Christian Life Assembly", city: "Langley", address: "21277 56 Ave, Langley, BC", denom: "Pentecostal", lat: 49.1043, lng: -122.6335, schedule: "Sun 9:00 AM, 11:00 AM", website: "https://www.clachurch.com" }
+    ];
+
+    // 2. Initialize Leaflet Map with Real Street Tiles (No API Key Required)
     const DEFAULT_CENTER = [49.2488, -123.02];
     const DEFAULT_ZOOM = 11;
     const map = L.map('map').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
     let currentTileLayer = null;
     const markersLayer = L.layerGroup().addTo(map);
-
-    let churches = [];
     let markerRefs = {};
+    let activeCity = 'All';
 
     function updateMapTiles(theme) {
       if (currentTileLayer) map.removeLayer(currentTileLayer);
+      // CARTO basemaps render real street maps with no API key required
       const url = theme === 'light'
         ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
         : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
@@ -545,96 +610,17 @@
     }
     updateMapTiles('dark');
 
-    function setStatus(state, text) {
-      const dot = document.getElementById('statusDot');
-      dot.className = 'status-dot ' + state;
-      document.getElementById('statusText').textContent = text;
-    }
-
-    // 2. Live Overpass API Fetcher (No API Key Required)
-    async function queryOverpass(bbox, limit = 150) {
-      setStatus('loading', 'Fetching live churches from Overpass API...');
-      // bbox order for Overpass: south, west, north, east
-      const query = `
-        [out:json][timeout:25];
-        (
-          nwr["amenity"="place_of_worship"]["religion"="christian"](${bbox});
-        );
-        out center ${limit};
-      `;
-      const url = 'https://overpass-api.de/api/interpreter';
-
-      try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-          body: 'data=' + encodeURIComponent(query)
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-
-        const parsed = [];
-        for (const el of data.elements || []) {
-          const lat = el.lat ?? el.center?.lat;
-          const lng = el.lon ?? el.center?.lon;
-          if (!lat || !lng) continue;
-
-          const tags = el.tags || {};
-          const name = tags.name || 'Christian Church';
-          const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
-          const city = tags['addr:city'] || '';
-          const address = [street, city, tags['addr:province'] || 'BC'].filter(Boolean).join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-          const denom = tags.denomination
-            ? tags.denomination.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-            : 'Christian';
-          const schedule = tags.service_times || 'Check parish website or call for worship times';
-          const website = tags.website || tags['contact:website'] || '';
-
-          parsed.push({ id: `${el.type}_${el.id}`, name, city: city || 'Lower Mainland', address, denom, lat, lng, schedule, website });
-        }
-
-        // Sort alphabetically so directory is clean
-        parsed.sort((a, b) => a.name.localeCompare(b.name));
-        churches = parsed;
-        plotChurches(churches);
-        renderList(churches);
-
-        if (churches.length > 0) {
-          setStatus('live', `Live API: ${churches.length} churches loaded`);
-        } else {
-          setStatus('error', 'No churches found in this view — zoom out');
-        }
-      } catch (err) {
-        console.error(err);
-        setStatus('error', `Overpass API error (${err.message})`);
-      }
-    }
-
-    // Load churches inside the currently visible map bounding box
-    function loadChurchesFromMapView() {
-      const b = map.getBounds();
-      const bbox = `${b.getSouth().toFixed(5)},${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)}`;
-      queryOverpass(bbox, 150);
-    }
-
-    // Preset bounding box covering Vancouver & Lower Mainland (North Shore to Langley/Delta)
-    function loadLowerMainlandPreset() {
-      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true });
-      const lowerMainlandBbox = '49.02,-123.28,49.38,-122.55';
-      queryOverpass(lowerMainlandBbox, 150);
-    }
-
     function plotChurches(list) {
       markersLayer.clearLayers();
       markerRefs = {};
       list.forEach(church => {
         const marker = L.circleMarker([church.lat, church.lng], {
-          radius: 6,
+          radius: 7,
           fillColor: '#00e5ff',
           color: '#ffffff',
-          weight: 1.5,
+          weight: 2,
           opacity: 1,
-          fillOpacity: 0.9
+          fillOpacity: 0.95
         });
         marker.on('click', () => selectChurch(church.id, true));
         marker.bindTooltip(`<b>${church.name}</b><br>${church.denom}`, { direction: 'top' });
@@ -643,7 +629,7 @@
       });
     }
 
-    // 3. Render Directory List
+    // 3. Render Directory List & Filters
     function renderList(list) {
       const container = document.getElementById('churchList');
       container.innerHTML = '';
@@ -662,17 +648,33 @@
       });
     }
 
-    function filterChurches() {
+    function setCityFilter(city, btn) {
+      activeCity = city;
+      document.querySelectorAll('.city-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      filterChurches(true);
+    }
+
+    function filterChurches(fitBounds = false) {
       const query = document.getElementById('searchInput').value.toLowerCase();
-      const filtered = churches.filter(c =>
-        c.name.toLowerCase().includes(query) ||
-        c.address.toLowerCase().includes(query) ||
-        c.denom.toLowerCase().includes(query) ||
-        c.city.toLowerCase().includes(query)
-      );
+      const filtered = churches.filter(c => {
+        const matchesCity = activeCity === 'All' || c.city === activeCity;
+        const matchesQuery =
+          c.name.toLowerCase().includes(query) ||
+          c.address.toLowerCase().includes(query) ||
+          c.denom.toLowerCase().includes(query) ||
+          c.city.toLowerCase().includes(query);
+        return matchesCity && matchesQuery;
+      });
+
       renderList(filtered);
       plotChurches(filtered);
-      setStatus('live', `Showing ${filtered.length} of ${churches.length} loaded`);
+      document.getElementById('statusText').textContent = `Showing ${filtered.length} of ${churches.length} churches`;
+
+      if (fitBounds && filtered.length > 0) {
+        const group = L.featureGroup(Object.values(markerRefs));
+        map.fitBounds(group.getBounds().pad(0.18));
+      }
     }
 
     function selectChurch(id, zoom) {
@@ -687,7 +689,7 @@
       }
 
       if (zoom) {
-        map.setView([church.lat, church.lng], 16, { animate: true });
+        map.setView([church.lat, church.lng], 15, { animate: true });
       }
 
       document.getElementById('panelTitle').textContent = church.name;
@@ -700,7 +702,7 @@
 
       const webBtn = document.getElementById('panelWebsite');
       if (church.website) {
-        webBtn.href = church.website.startsWith('http') ? church.website : `https://${church.website}`;
+        webBtn.href = church.website;
         webBtn.style.display = 'inline-flex';
       } else {
         webBtn.style.display = 'none';
@@ -819,9 +821,9 @@
       `).join('');
     }
 
-    // Boot: render subcategories & auto-fetch Lower Mainland churches via Overpass API
+    // Boot: render subcategories & plot built-in churches immediately
     renderSubcategory('jesus');
-    loadLowerMainlandPreset();
+    filterChurches(false);
   </script>
 </body>
 </html>
