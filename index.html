@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NO WILD IN THE CHURCH — Vancouver &amp; Lower Mainland Directory</title>
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0e14;
+      --bg-panel: #131822;
+      --bg-card: #1a2230;
+      --bg-hover: #232e42;
+      --text-main: #f0f4f8;
+      --text-muted: #94a3b8;
+      --accent: #00e5ff;
+      --accent-2: #a855f7;
+      --border: #2a364a;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --badge-bg: rgba(0, 229, 255, 0.14);
+      --badge-text: #00e5ff;
+      --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg-main: #f4f6f9;
+      --bg-panel: #ffffff;
+      --bg-card: #f8fafc;
+      --bg-hover: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #1d4ed8;
+      --accent-2: #7c3aed;
+      --border: #cbd5e1;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --badge-bg: rgba(29, 78, 216, 0.1);
+      --badge-text: #1d4ed8;
+    }
+
+    [data-theme="rainbow"] {
+      --bg-main: #120024;
+      --bg-panel: #1a0633;
+      --bg-card: #240945;
+      --bg-hover: #360f63;
+      --text-main: #ffffff;
+      --text-muted: #f0abfc;
+      --accent: #00ffaa;
+      --accent-2: #ff0099;
+      --border: #ff55cc;
+      --shadow: 0 0 25px rgba(255, 0, 153, 0.35);
+      --badge-bg: rgba(0, 255, 170, 0.2);
+      --badge-text: #00ffaa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    [data-theme="rainbow"] body {
+      background: linear-gradient(135deg, #1a0033 0%, #091d36 35%, #2b003b 70%, #002b24 100%);
+      background-attachment: fixed;
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: var(--shadow);
+    }
+
+    [data-theme="rainbow"] header {
+      border-bottom: 2px solid transparent;
+      border-image: linear-gradient(90deg, #ff0055, #ffaa00, #00ffaa, #00ccff, #aa00ff) 1;
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      letter-spacing: 1.5px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-group {
+      display: flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .theme-btn.active {
+      background: var(--accent);
+      color: #0b0e14;
+    }
+    [data-theme="light"] .theme-btn.active { color: #ffffff; }
+    [data-theme="rainbow"] .theme-btn.active {
+      background: linear-gradient(90deg, #ff0099, #ffaa00, #00ffaa);
+      color: #120024;
+    }
+
+    /* Main Layout Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      height: calc(100vh - 82px);
+      min-height: 580px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      #map { height: 420px; }
+      .sidebar { max-height: 460px; }
+    }
+
+    /* Sidebar Directory */
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .count-badge {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .church-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .church-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .church-item:hover, .church-item.active {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      transform: translateX(3px);
+    }
+    .church-item h3 {
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+      color: var(--text-main);
+    }
+    .church-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .church-schedule {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Map Container */
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+    }
+
+    /* Floating Directions & Info Card */
+    .info-panel {
+      position: absolute;
+      bottom: 18px;
+      right: 18px;
+      width: 320px;
+      max-width: calc(100% - 36px);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      z-index: 500;
+      display: none;
+    }
+    .info-panel.visible { display: block; }
+    .info-panel h4 { font-size: 1rem; margin-bottom: 4px; color: var(--accent); }
+    .info-panel p { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.1s ease;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0e14;
+    }
+    [data-theme="light"] .btn-primary { color: #ffffff; }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    /* Lower Sections: Scripture AI Widget & Subcategories */
+    .content-sections {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 36px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .section-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .section-card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .section-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) {
+      .api-grid { grid-template-columns: 1fr; }
+    }
+
+    .scripture-output {
+      background: var(--bg-card);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 18px;
+      margin-top: 14px;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+    }
+    .scripture-output .verse-ref {
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    /* Subcategory Grid */
+    .subcat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0b0e14;
+      border-color: var(--accent);
+    }
+    [data-theme="light"] .tab-btn.active { color: #ffffff; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .topic-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .topic-card h3 {
+      font-size: 1.02rem;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .topic-card p {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: var(--bg-panel);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>NO WILD IN THE CHURCH</h1>
+      <p>100 Churches Across Vancouver &amp; the Lower Mainland, BC • Map, Worship Times &amp; Scripture Study</p>
+    </div>
+    <div class="controls-bar">
+      <div class="theme-group" role="group" aria-label="Theme Switcher">
+        <button class="theme-btn active" onclick="setTheme('dark', this)">Dark</button>
+        <button class="theme-btn" onclick="setTheme('light', this)">Light</button>
+        <button class="theme-btn" onclick="setTheme('rainbow', this)">Rainbow</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Scrollable Directory -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="search-row">
+          <input type="text" id="searchInput" placeholder="Search church, city, or street..." oninput="filterChurches()" />
+        </div>
+        <div class="search-row">
+          <select id="cityFilter" onchange="filterChurches()">
+            <option value="ALL">All Areas (100 Churches)</option>
+            <option value="Vancouver">Vancouver</option>
+            <option value="Burnaby">Burnaby</option>
+            <option value="Surrey">Surrey</option>
+            <option value="Richmond">Richmond</option>
+            <option value="North Shore">North &amp; West Vancouver</option>
+            <option value="Tri-Cities">Coquitlam / Port Moody / New West</option>
+            <option value="Fraser Valley">Langley / Delta / Maple Ridge</option>
+          </select>
+        </div>
+        <div class="count-badge">
+          <span id="showingCount">Showing 100 churches</span>
+          <button class="btn btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="resetMapView()">Reset Map</button>
+        </div>
+      </div>
+      <div class="church-list" id="churchList"></div>
+    </aside>
+
+    <!-- Right Interactive Map -->
+    <section class="map-wrapper">
+      <div id="map"></div>
+      <div class="info-panel" id="infoPanel">
+        <h4 id="panelTitle">Select a church</h4>
+        <p id="panelAddress"></p>
+        <p id="panelDenom"></p>
+        <p id="panelSchedule" style="color:var(--accent); font-weight:600;"></p>
+        <div class="btn-row">
+          <a id="panelDirections" class="btn btn-primary" href="#" target="_blank" rel="noopener">Driving Directions</a>
+          <button class="btn btn-secondary" onclick="closeInfoPanel()">Close</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="content-sections">
+    <!-- Scripture Widget: Gemini API or Heuristic Mode -->
+    <section class="section-card">
+      <h2>Daily Holy Scripture &amp; Reasoning Widget</h2>
+      <p class="section-sub">Enter an optional Google Gemini API key for live scripture commentary, or use the built-in <strong>Heuristic Mode</strong> (no API key needed) for immediate structured explanations.</p>
+      <div class="api-grid">
+        <div>
+          <label for="apiKeyInput" style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">Enter Gemini API Key Here (Optional)</label>
+          <input type="password" id="apiKeyInput" placeholder="AIza... (Leave blank for Heuristic Mode)" />
+        </div>
+        <div>
+          <label for="topicSelect" style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">Scripture Focus</label>
+          <select id="topicSelect">
+            <option value="purpose">God's Reasoning Behind Life &amp; Purpose</option>
+            <option value="christ">The Teachings &amp; Grace of Jesus Christ</option>
+            <option value="peace">Peace, Discipline &amp; Quiet Strength</option>
+            <option value="love">Love, Forgiveness &amp; Community</option>
+            <option value="wisdom">Wisdom, Truth &amp; Overcoming Trials</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="fetchScripture('heuristic')">Get Heuristic Scripture Explanation (No Key)</button>
+        <button class="btn btn-secondary" onclick="fetchScripture('gemini')">Generate with Gemini API Key</button>
+      </div>
+      <div class="scripture-output" id="scriptureOutput">
+        <span class="verse-ref">Heuristic Mode Ready — Press a button above</span>
+        Select a scripture focus to explore a curated reflection on Jesus Christ and God's design for human life, or enter a Gemini API key to request a live explanation.
+      </div>
+    </section>
+
+    <!-- Subcategories: Jesus Christ & God's Reasoning Behind Life -->
+    <section class="section-card">
+      <h2>Teachings of Jesus Christ &amp; God's Reasoning Behind Life</h2>
+      <p class="section-sub">Explore foundational themes organized into focused subcategories explaining faith, purpose, and moral order.</p>
+      <div class="subcat-tabs" id="subcatTabs">
+        <button class="tab-btn active" onclick="renderSubcategory('jesus', this)">Jesus Christ</button>
+        <button class="tab-btn" onclick="renderSubcategory('purpose', this)">Reasoning Behind Life</button>
+        <button class="tab-btn" onclick="renderSubcategory('discipline', this)">Order &amp; Reverence</button>
+        <button class="tab-btn" onclick="renderSubcategory('community', this)">Fellowship &amp; Service</button>
+      </div>
+      <div class="cards-grid" id="subcatGrid"></div>
+    </section>
+  </div>
+
+  <footer>
+    NO WILD IN THE CHURCH • Vancouver &amp; Lower Mainland, British Columbia • Single-file Interactive HTML/CSS/JS Application. Always confirm current worship hours directly with each parish or congregation.
+  </footer>
+
+  <script>
+    // 1. Curated dataset of 100 Churches across Vancouver & Lower Mainland, BC
+    const churches = [
+      // Vancouver (35)
+      { id: 1, name: "Christ Church Cathedral", city: "Vancouver", address: "690 Burrard St, Vancouver, BC", denom: "Anglican", lat: 49.2845, lng: -123.1211, schedule: "Sun 8:00 AM, 10:30 AM & 5:30 PM | Wed 12:15 PM" },
+      { id: 2, name: "Holy Rosary Cathedral", city: "Vancouver", address: "646 Richards St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2820, lng: -123.1157, schedule: "Sun 8:00 AM, 9:30 AM, 11:00 AM, 5:00 PM & 8:00 PM | Daily Mass" },
+      { id: 3, name: "First Baptist Church Vancouver", city: "Vancouver", address: "969 Burrard St, Vancouver, BC", denom: "Baptist", lat: 49.2816, lng: -123.1260, schedule: "Sun 9:00 AM & 11:00 AM | Wed Bible Study 7:00 PM" },
+      { id: 4, name: "St. Andrew's-Wesley United Church", city: "Vancouver", address: "1022 Nelson St, Vancouver, BC", denom: "United Church", lat: 49.2809, lng: -123.1256, schedule: "Sun 10:30 AM & 4:00 PM Jazz Vespers" },
+      { id: 5, name: "St. Paul's Anglican Church", city: "Vancouver", address: "1130 Jervis St, Vancouver, BC", denom: "Anglican", lat: 49.2828, lng: -123.1332, schedule: "Sun 10:30 AM | Thu 6:30 PM" },
+      { id: 6, name: "Canadian Memorial United Church", city: "Vancouver", address: "1806 W 15th Ave, Vancouver, BC", denom: "United Church", lat: 49.2577, lng: -123.1462, schedule: "Sun 10:30 AM" },
+      { id: 7, name: "Tenth Church (Mount Pleasant)", city: "Vancouver", address: "11 W 10th Ave, Vancouver, BC", denom: "Christian & Missionary Alliance", lat: 49.2623, lng: -123.1011, schedule: "Sun 9:00 AM, 11:00 AM & 6:00 PM" },
+      { id: 8, name: "Coastal Church Downtown", city: "Vancouver", address: "1160 W Georgia St, Vancouver, BC", denom: "Non-Denominational", lat: 49.2869, lng: -123.1252, schedule: "Sun 9:30 AM, 11:15 AM & 5:00 PM" },
+      { id: 9, name: "St. James' Anglican Church", city: "Vancouver", address: "303 E Cordova St, Vancouver, BC", denom: "Anglican", lat: 49.2823, lng: -123.0972, schedule: "Sun 8:00 AM, 10:30 AM & 7:00 PM | Daily Office" },
+      { id: 10, name: "St. Mary's Kerrisdale", city: "Vancouver", address: "2490 W 37th Ave, Vancouver, BC", denom: "Anglican", lat: 49.2383, lng: -123.1627, schedule: "Sun 8:00 AM & 10:00 AM" },
+      { id: 11, name: "St. John's Vancouver", city: "Vancouver", address: "5350 Baillie St, Vancouver, BC", denom: "Anglican Network", lat: 49.2367, lng: -123.1204, schedule: "Sun 9:00 AM, 11:00 AM & 6:00 PM" },
+      { id: 12, name: "Kerrisdale Presbyterian Church", city: "Vancouver", address: "2733 W 41st Ave, Vancouver, BC", denom: "Presbyterian", lat: 49.2349, lng: -123.1678, schedule: "Sun 10:30 AM" },
+      { id: 13, name: "Grandview Church", city: "Vancouver", address: "1803 E 1st Ave, Vancouver, BC", denom: "Baptist", lat: 49.2696, lng: -123.0678, schedule: "Sun 10:00 AM" },
+      { id: 14, name: "Broadway Church", city: "Vancouver", address: "2700 E Broadway, Vancouver, BC", denom: "Pentecostal", lat: 49.2624, lng: -123.0494, schedule: "Sun 9:30 AM & 11:30 AM" },
+      { id: 15, name: "Glad Tidings Church", city: "Vancouver", address: "3456 Fraser St, Vancouver, BC", denom: "Pentecostal", lat: 49.2542, lng: -123.0898, schedule: "Sun 10:30 AM | Wed 7:00 PM" },
+      { id: 16, name: "St. Patrick's Parish", city: "Vancouver", address: "2881 Main St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2590, lng: -123.1011, schedule: "Sat 5:00 PM | Sun 9:00 AM, 11:00 AM & 5:00 PM" },
+      { id: 17, name: "Sacred Heart Parish", city: "Vancouver", address: "525 Campbell Ave, Vancouver, BC", denom: "Roman Catholic", lat: 49.2801, lng: -123.0772, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 18, name: "Our Lady of Sorrows", city: "Vancouver", address: "555 S Slocan St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2801, lng: -123.0496, schedule: "Sat 5:00 PM | Sun 8:30 AM, 10:00 AM & 11:30 AM" },
+      { id: 19, name: "St. Jude's Parish", city: "Vancouver", address: "3078 Renfrew St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2572, lng: -123.0439, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 20, name: "St. Augustine's Parish", city: "Vancouver", address: "2028 W 7th Ave, Vancouver, BC", denom: "Roman Catholic", lat: 49.2654, lng: -123.1510, schedule: "Sat 5:00 PM | Sun 9:00 AM, 11:00 AM & 5:00 PM" },
+      { id: 21, name: "Saints Peter and Paul", city: "Vancouver", address: "1425 W 38th Ave, Vancouver, BC", denom: "Roman Catholic", lat: 49.2377, lng: -123.1375, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 22, name: "Guardian Angels Parish", city: "Vancouver", address: "1161 Broughton St, Vancouver, BC", denom: "Roman Catholic", lat: 49.2835, lng: -123.1318, schedule: "Sat 4:00 PM | Sun 9:00 AM, 11:00 AM & 12:30 PM" },
+      { id: 23, name: "Kitsilano Christian Community", city: "Vancouver", address: "2385 W 7th Ave, Vancouver, BC", denom: "Non-Denominational", lat: 49.2654, lng: -123.1591, schedule: "Sun 10:00 AM" },
+      { id: 24, name: "Westside Church", city: "Vancouver", address: "777 Homer St, Vancouver, BC", denom: "Non-Denominational", lat: 49.2797, lng: -123.1165, schedule: "Sun 9:30 AM & 11:15 AM" },
+      { id: 25, name: "Mount Pleasant United", city: "Vancouver", address: "2310 E Broadway, Vancouver, BC", denom: "United Church", lat: 49.2624, lng: -123.0580, schedule: "Sun 10:30 AM" },
+      { id: 26, name: "St. Mark's Kitsilano", city: "Vancouver", address: "1805 Larch St, Vancouver, BC", denom: "Anglican", lat: 49.2695, lng: -123.1620, schedule: "Sun 10:30 AM" },
+      { id: 27, name: "St. Philip's Dunbar", city: "Vancouver", address: "3737 W 27th Ave, Vancouver, BC", denom: "Anglican", lat: 49.2475, lng: -123.1865, schedule: "Sun 8:00 AM & 10:00 AM" },
+      { id: 28, name: "Marpole United Church", city: "Vancouver", address: "1296 W 67th Ave, Vancouver, BC", denom: "United Church", lat: 49.2110, lng: -123.1335, schedule: "Sun 10:30 AM" },
+      { id: 29, name: "Granville Chapel", city: "Vancouver", address: "5901 Granville St, Vancouver, BC", denom: "Christian Brethren", lat: 49.2320, lng: -123.1394, schedule: "Sun 10:00 AM" },
+      { id: 30, name: "Culloden Church", city: "Vancouver", address: "6060 Culloden St, Vancouver, BC", denom: "Mennonite Brethren", lat: 49.2292, lng: -123.0772, schedule: "Sun 10:30 AM" },
+      { id: 31, name: "Fraserview Church", city: "Vancouver", address: "11295 Mellis Dr, Vancouver, BC", denom: "Mennonite Brethren", lat: 49.2124, lng: -123.0462, schedule: "Sun 10:00 AM" },
+      { id: 32, name: "Trinity Baptist Church", city: "Vancouver", address: "1460 W 49th Ave, Vancouver, BC", denom: "Baptist", lat: 49.2266, lng: -123.1388, schedule: "Sun 10:00 AM" },
+      { id: 33, name: "Oakridge Baptist Church", city: "Vancouver", address: "6261 Cambie St, Vancouver, BC", denom: "Baptist", lat: 49.2286, lng: -123.1166, schedule: "Sun 10:30 AM" },
+      { id: 34, name: "St. Andrew's Hall / Chapel", city: "Vancouver", address: "6040 Iona Dr, Vancouver, BC", denom: "Presbyterian", lat: 49.2683, lng: -123.2494, schedule: "Sun 10:30 AM" },
+      { id: 35, name: "First Christian Reformed Church", city: "Vancouver", address: "2670 Victoria Dr, Vancouver, BC", denom: "Christian Reformed", lat: 49.2602, lng: -123.0658, schedule: "Sun 10:00 AM" },
+
+      // Burnaby (12)
+      { id: 36, name: "Willingdon Church", city: "Burnaby", address: "4812 Willingdon Ave, Burnaby, BC", denom: "Mennonite Brethren", lat: 49.2398, lng: -123.0044, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 37, name: "St. Francis de Sales", city: "Burnaby", address: "6610 Balmoral St, Burnaby, BC", denom: "Roman Catholic", lat: 49.2238, lng: -122.9675, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 38, name: "St. Helen's Parish", city: "Burnaby", address: "3860 Triumph St, Burnaby, BC", denom: "Roman Catholic", lat: 49.2836, lng: -123.0195, schedule: "Sat 4:00 PM | Sun 8:30 AM, 10:00 AM & 11:30 AM" },
+      { id: 39, name: "St. Michael's Parish", city: "Burnaby", address: "9387 Holmes St, Burnaby, BC", denom: "Roman Catholic", lat: 49.2476, lng: -122.9278, schedule: "Sat 5:00 PM | Sun 8:30 AM & 10:30 AM" },
+      { id: 40, name: "Our Lady of Mercy", city: "Burnaby", address: "7455 10th Ave, Burnaby, BC", denom: "Roman Catholic", lat: 49.2179, lng: -122.9488, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 41, name: "Burnaby Alliance Church", city: "Burnaby", address: "8611 Armstrong Ave, Burnaby, BC", denom: "Christian & Missionary Alliance", lat: 49.2355, lng: -122.9316, schedule: "Sun 10:00 AM" },
+      { id: 42, name: "South Burnaby United", city: "Burnaby", address: "7591 Gray Ave, Burnaby, BC", denom: "United Church", lat: 49.2156, lng: -122.9652, schedule: "Sun 10:00 AM" },
+      { id: 43, name: "Cliff Avenue United Church", city: "Burnaby", address: "1600 Cliff Ave, Burnaby, BC", denom: "United Church", lat: 49.2690, lng: -122.9685, schedule: "Sun 10:30 AM" },
+      { id: 44, name: "St. Timothy's Anglican", city: "Burnaby", address: "4550 Kitchener St, Burnaby, BC", denom: "Anglican", lat: 49.2712, lng: -123.0012, schedule: "Sun 10:00 AM" },
+      { id: 45, name: "Brentwood Park Alliance", city: "Burnaby", address: "1410 Delta Ave, Burnaby, BC", denom: "Christian & Missionary Alliance", lat: 49.2711, lng: -123.0055, schedule: "Sun 10:00 AM" },
+      { id: 46, name: "Gordon Presbyterian Church", city: "Burnaby", address: "7457 Edmonds St, Burnaby, BC", denom: "Presbyterian", lat: 49.2225, lng: -122.9495, schedule: "Sun 10:30 AM" },
+      { id: 47, name: "Jubilee United Church", city: "Burnaby", address: "7551 Gray Ave, Burnaby, BC", denom: "United Church", lat: 49.2162, lng: -122.9654, schedule: "Sun 10:30 AM" },
+
+      // Surrey (15)
+      { id: 48, name: "Our Lady of Good Counsel", city: "Surrey", address: "10460 139 St, Surrey, BC", denom: "Roman Catholic", lat: 49.1930, lng: -122.8365, schedule: "Sat 5:00 PM | Sun 8:00 AM, 9:30 AM, 11:15 AM & 5:00 PM" },
+      { id: 49, name: "St. Matthew's Parish", city: "Surrey", address: "16079 88 Ave, Surrey, BC", denom: "Roman Catholic", lat: 49.1627, lng: -122.7766, schedule: "Sat 5:30 PM | Sun 8:30 AM, 10:30 AM & 7:30 PM" },
+      { id: 50, name: "St. Bernadette Parish", city: "Surrey", address: "6543 132 St, Surrey, BC", denom: "Roman Catholic", lat: 49.1213, lng: -122.8565, schedule: "Sat 5:00 PM | Sun 8:00 AM, 9:30 AM & 11:30 AM" },
+      { id: 51, name: "Peace Portal Alliance Church", city: "Surrey", address: "15128 27B Ave, Surrey, BC", denom: "Christian & Missionary Alliance", lat: 49.0518, lng: -122.8018, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 52, name: "Fleetwood Christian Reformed", city: "Surrey", address: "9165 160 St, Surrey, BC", denom: "Christian Reformed", lat: 49.1695, lng: -122.7798, schedule: "Sun 10:00 AM" },
+      { id: 53, name: "Cloverdale Baptist Church", city: "Surrey", address: "18685 64 Ave, Surrey, BC", denom: "Baptist", lat: 49.1190, lng: -122.7042, schedule: "Sun 9:15 AM & 11:00 AM" },
+      { id: 54, name: "Surrey Pentecostal Assembly", city: "Surrey", address: "16870 80 Ave, Surrey, BC", denom: "Pentecostal", lat: 49.1481, lng: -122.7554, schedule: "Sun 10:30 AM" },
+      { id: 55, name: "Northview Community (Surrey)", city: "Surrey", address: "15250 92 Ave, Surrey, BC", denom: "Mennonite Brethren", lat: 49.1705, lng: -122.7995, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 56, name: "Southside Community Church", city: "Surrey", address: "16088 84 Ave, Surrey, BC", denom: "Non-Denominational", lat: 49.1552, lng: -122.7760, schedule: "Sun 10:00 AM" },
+      { id: 57, name: "St. Helen's Anglican Surrey", city: "Surrey", address: "10787 128 St, Surrey, BC", denom: "Anglican", lat: 49.1983, lng: -122.8672, schedule: "Sun 10:00 AM" },
+      { id: 58, name: "Church of the Epiphany", city: "Surrey", address: "10553 148 St, Surrey, BC", denom: "Anglican", lat: 49.1945, lng: -122.8124, schedule: "Sun 10:00 AM" },
+      { id: 59, name: "Bridgeway Church", city: "Surrey", address: "15425 108 Ave, Surrey, BC", denom: "Baptist", lat: 49.1988, lng: -122.7950, schedule: "Sun 10:30 AM" },
+      { id: 60, name: "Newton Fellowship Church", city: "Surrey", address: "7328 144 St, Surrey, BC", denom: "Non-Denominational", lat: 49.1362, lng: -122.8229, schedule: "Sun 10:00 AM" },
+      { id: 61, name: "White Rock Baptist Church", city: "Surrey", address: "1657 140 St, Surrey, BC", denom: "Baptist", lat: 49.0315, lng: -122.8351, schedule: "Sun 10:00 AM" },
+      { id: 62, name: "Fraser Valley Adventist", city: "Surrey", address: "14515 108 Ave, Surrey, BC", denom: "Seventh-day Adventist", lat: 49.1985, lng: -122.8205, schedule: "Sat 9:30 AM Sabbath School, 11:00 AM Worship" },
+
+      // Richmond (10)
+      { id: 63, name: "St. Joseph the Worker", city: "Richmond", address: "4451 Williams Rd, Richmond, BC", denom: "Roman Catholic", lat: 49.1404, lng: -123.1755, schedule: "Sat 5:00 PM | Sun 8:00 AM, 9:30 AM & 11:15 AM" },
+      { id: 64, name: "St. Paul's Parish Richmond", city: "Richmond", address: "8251 St. Albans Rd, Richmond, BC", denom: "Roman Catholic", lat: 49.1538, lng: -123.1282, schedule: "Sat 5:00 PM | Sun 8:00 AM, 9:30 AM & 11:00 AM" },
+      { id: 65, name: "Richmond Alliance Church", city: "Richmond", address: "11371 No 3 Rd, Richmond, BC", denom: "Christian & Missionary Alliance", lat: 49.1292, lng: -123.1362, schedule: "Sun 9:30 AM & 11:00 AM" },
+      { id: 66, name: "Fraser Lands Church (Richmond)", city: "Richmond", address: "3330 SE Marine Dr, Vancouver, BC", denom: "Mennonite Brethren", lat: 49.2089, lng: -123.0355, schedule: "Sun 9:15 AM & 11:00 AM" },
+      { id: 67, name: "Steveston United Church", city: "Richmond", address: "3720 Broadway St, Richmond, BC", denom: "United Church", lat: 49.1265, lng: -123.1842, schedule: "Sun 10:00 AM" },
+      { id: 68, name: "St. Alban's Anglican", city: "Richmond", address: "7260 St. Albans Rd, Richmond, BC", denom: "Anglican", lat: 49.1604, lng: -123.1280, schedule: "Sun 8:30 AM & 10:00 AM" },
+      { id: 69, name: "Richmond Baptist Church", city: "Richmond", address: "6640 Blundell Rd, Richmond, BC", denom: "Baptist", lat: 49.1552, lng: -123.1518, schedule: "Sun 10:30 AM" },
+      { id: 70, name: "Broadmoor Baptist Church", city: "Richmond", address: "8140 Saunders Rd, Richmond, BC", denom: "Baptist", lat: 49.1476, lng: -123.1342, schedule: "Sun 10:00 AM" },
+      { id: 71, name: "Our Saviour Lutheran", city: "Richmond", address: "6340 No 4 Rd, Richmond, BC", denom: "Lutheran", lat: 49.1680, lng: -123.1135, schedule: "Sun 10:00 AM" },
+      { id: 72, name: "Richmond Presbyterian Church", city: "Richmond", address: "7111 No 2 Rd, Richmond, BC", denom: "Presbyterian", lat: 49.1620, lng: -123.1592, schedule: "Sun 10:00 AM" },
+
+      // North & West Vancouver (10)
+      { id: 73, name: "St. Edmund's Parish", city: "North Shore", address: "545 Mahon Ave, North Vancouver, BC", denom: "Roman Catholic", lat: 49.3186, lng: -123.0810, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 74, name: "Holy Trinity Parish", city: "North Shore", address: "2725 Lonsdale Ave, North Vancouver, BC", denom: "Roman Catholic", lat: 49.3340, lng: -123.0725, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 75, name: "St. Anthony's Parish", city: "North Shore", address: "2347 Inglewood Ave, West Vancouver, BC", denom: "Roman Catholic", lat: 49.3372, lng: -123.1765, schedule: "Sat 5:00 PM | Sun 8:30 AM & 10:30 AM" },
+      { id: 76, name: "West Vancouver Baptist", city: "North Shore", address: "450 Mathers Ave, West Vancouver, BC", denom: "Baptist", lat: 49.3358, lng: -123.1365, schedule: "Sun 10:00 AM" },
+      { id: 77, name: "St. John the Evangelist", city: "North Shore", address: "220 W 8th St, North Vancouver, BC", denom: "Anglican", lat: 49.3145, lng: -123.0752, schedule: "Sun 8:00 AM & 10:00 AM" },
+      { id: 78, name: "North Shore Alliance Church", city: "North Shore", address: "201 E 23rd St, North Vancouver, BC", denom: "Christian & Missionary Alliance", lat: 49.3302, lng: -123.0688, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 79, name: "Mount Olivet Lutheran", city: "North Shore", address: "1700 Mountain Hwy, North Vancouver, BC", denom: "Lutheran", lat: 49.3248, lng: -123.0315, schedule: "Sun 10:00 AM" },
+      { id: 80, name: "Highlands United Church", city: "North Shore", address: "3255 Edgemont Blvd, North Vancouver, BC", denom: "United Church", lat: 49.3396, lng: -123.1025, schedule: "Sun 10:00 AM" },
+      { id: 81, name: "St. Christopher's Anglican", city: "North Shore", address: "1068 Inglewood Ave, West Vancouver, BC", denom: "Anglican", lat: 49.3352, lng: -123.1492, schedule: "Sun 8:00 AM & 10:30 AM" },
+      { id: 82, name: "Lynn Valley United", city: "North Shore", address: "3201 Mountain Hwy, North Vancouver, BC", denom: "United Church", lat: 49.3392, lng: -123.0402, schedule: "Sun 10:00 AM" },
+
+      // Tri-Cities & New Westminster (10)
+      { id: 83, name: "St. Peter's Parish", city: "Tri-Cities", address: "330 Royal Ave, New Westminster, BC", denom: "Roman Catholic", lat: 49.2082, lng: -122.9092, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 84, name: "Holy Trinity Cathedral", city: "Tri-Cities", address: "514 Carnarvon St, New Westminster, BC", denom: "Anglican", lat: 49.2055, lng: -122.9098, schedule: "Sun 8:00 AM & 10:00 AM" },
+      { id: 85, name: "Queens Avenue United", city: "Tri-Cities", address: "529 Queens Ave, New Westminster, BC", denom: "United Church", lat: 49.2098, lng: -122.9112, schedule: "Sun 10:30 AM" },
+      { id: 86, name: "Our Lady of Lourdes", city: "Tri-Cities", address: "828 Laval Square, Coquitlam, BC", denom: "Roman Catholic", lat: 49.2368, lng: -122.8615, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 87, name: "All Saints Parish", city: "Tri-Cities", address: "821 Fairfax St, Coquitlam, BC", denom: "Roman Catholic", lat: 49.2612, lng: -122.8602, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 88, name: "St. Joseph's Port Moody", city: "Tri-Cities", address: "140 Moody St, Port Moody, BC", denom: "Roman Catholic", lat: 49.2775, lng: -122.8522, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 89, name: "Westwood Community Church", city: "Tri-Cities", address: "1294 Johnson St, Coquitlam, BC", denom: "Christian & Missionary Alliance", lat: 49.2882, lng: -122.7965, schedule: "Sun 9:30 AM & 11:15 AM" },
+      { id: 90, name: "Tri-City Church", city: "Tri-Cities", address: "1600 Langan Ave, Port Coquitlam, BC", denom: "Non-Denominational", lat: 49.2665, lng: -122.7685, schedule: "Sun 10:00 AM" },
+      { id: 91, name: "Our Lady of the Assumption", city: "Tri-Cities", address: "3141 Shaughnessy St, Port Coquitlam, BC", denom: "Roman Catholic", lat: 49.2672, lng: -122.7805, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 92, name: "St. Laurence Anglican", city: "Tri-Cities", address: "825 St. Laurence St, Coquitlam, BC", denom: "Anglican", lat: 49.2625, lng: -122.8588, schedule: "Sun 10:00 AM" },
+
+      // Fraser Valley: Langley, Delta, Maple Ridge (8)
+      { id: 93, name: "St. Joseph's Parish Langley", city: "Fraser Valley", address: "20676 Fraser Hwy, Langley, BC", denom: "Roman Catholic", lat: 49.1042, lng: -122.6495, schedule: "Sat 5:00 PM | Sun 9:00 AM, 11:00 AM & 5:00 PM" },
+      { id: 94, name: "Christian Life Assembly", city: "Fraser Valley", address: "21277 56 Ave, Langley, BC", denom: "Pentecostal", lat: 49.1048, lng: -122.6335, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 95, name: "Southridge Fellowship", city: "Fraser Valley", address: "22756 48 Ave, Langley, BC", denom: "Baptist", lat: 49.0895, lng: -122.5925, schedule: "Sun 9:00 AM & 11:00 AM" },
+      { id: 96, name: "Sacred Heart Delta", city: "Fraser Valley", address: "3900 Arthur Dr, Delta, BC", denom: "Roman Catholic", lat: 49.0738, lng: -123.0815, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 97, name: "Immaculate Conception Delta", city: "Fraser Valley", address: "8842 119 St, Delta, BC", denom: "Roman Catholic", lat: 49.1635, lng: -122.8935, schedule: "Sat 5:00 PM | Sun 8:30 AM, 10:15 AM & 12:00 PM" },
+      { id: 98, name: "St. Patrick's Maple Ridge", city: "Fraser Valley", address: "22561 121 Ave, Maple Ridge, BC", denom: "Roman Catholic", lat: 49.2225, lng: -122.5965, schedule: "Sat 5:00 PM | Sun 9:00 AM & 11:00 AM" },
+      { id: 99, name: "Maple Ridge Baptist", city: "Fraser Valley", address: "22155 Lougheed Hwy, Maple Ridge, BC", denom: "Baptist", lat: 49.2168, lng: -122.6085, schedule: "Sun 10:00 AM" },
+      { id: 100, name: "Cedar Grove Church", city: "Fraser Valley", address: "10330 144 St, Surrey/Fraser Valley, BC", denom: "Mennonite Brethren", lat: 49.1905, lng: -122.8228, schedule: "Sun 10:00 AM" }
+    ];
+
+    // 2. Initialize Leaflet Map
+    const map = L.map('map').setView([49.2488, -123.00], 11);
+    let currentTileLayer = null;
+
+    function updateMapTiles(theme) {
+      if (currentTileLayer) map.removeLayer(currentTileLayer);
+      const url = theme === 'light'
+        ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+      currentTileLayer = L.tileLayer(url, {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 18
+      }).addTo(map);
+    }
+    updateMapTiles('dark');
+
+    const markers = {};
+
+    churches.forEach(church => {
+      const marker = L.circleMarker([church.lat, church.lng], {
+        radius: 6,
+        fillColor: '#00e5ff',
+        color: '#ffffff',
+        weight: 1.5,
+        opacity: 1,
+        fillOpacity: 0.9
+      }).addTo(map);
+
+      marker.on('click', () => selectChurch(church.id, true));
+      marker.bindTooltip(`<b>${church.name}</b><br>${church.city}`, { direction: 'top' });
+      markers[church.id] = marker;
+    });
+
+    // 3. Render Directory List
+    function renderList(list) {
+      const container = document.getElementById('churchList');
+      container.innerHTML = '';
+      document.getElementById('showingCount').textContent = `Showing ${list.length} church${list.length === 1 ? '' : 'es'}`;
+
+      list.forEach(church => {
+        const div = document.createElement('div');
+        div.className = 'church-item';
+        div.id = `item-${church.id}`;
+        div.onclick = () => selectChurch(church.id, true);
+        div.innerHTML = `
+          <h3>${church.name}</h3>
+          <div class="church-meta">${church.address} • ${church.denom}</div>
+          <div class="church-schedule">${church.schedule}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+    renderList(churches);
+
+    function filterChurches() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const city = document.getElementById('cityFilter').value;
+
+      const filtered = churches.filter(c => {
+        const matchCity = city === 'ALL' || c.city === city;
+        const matchQuery = c.name.toLowerCase().includes(query) ||
+                           c.address.toLowerCase().includes(query) ||
+                           c.denom.toLowerCase().includes(query) ||
+                           c.city.toLowerCase().includes(query);
+        return matchCity && matchQuery;
+      });
+      renderList(filtered);
+    }
+
+    function selectChurch(id, zoom) {
+      const church = churches.find(c => c.id === id);
+      if (!church) return;
+
+      document.querySelectorAll('.church-item').forEach(el => el.classList.remove('active'));
+      const itemEl = document.getElementById(`item-${id}`);
+      if (itemEl) {
+        itemEl.classList.add('active');
+        itemEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      if (zoom) {
+        map.setView([church.lat, church.lng], 15, { animate: true });
+      }
+
+      document.getElementById('panelTitle').textContent = church.name;
+      document.getElementById('panelAddress').textContent = church.address;
+      document.getElementById('panelDenom').textContent = `Tradition: ${church.denom} • Area: ${church.city}`;
+      document.getElementById('panelSchedule').textContent = `Worship Times: ${church.schedule}`;
+      document.getElementById('panelDirections').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(church.address)}`;
+      document.getElementById('infoPanel').classList.add('visible');
+    }
+
+    function closeInfoPanel() {
+      document.getElementById('infoPanel').classList.remove('visible');
+    }
+
+    function resetMapView() {
+      map.setView([49.2488, -123.00], 11, { animate: true });
+      closeInfoPanel();
+    }
+
+    // 4. Theme Switcher (Dark, Light, Rainbow)
+    function setTheme(theme, btn) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateMapTiles(theme);
+    }
+
+    // 5. Heuristic Scripture Database (No API Key Needed)
+    const heuristicData = {
+      purpose: {
+        ref: "Micah 6:8 — Summary & Reflection",
+        body: "Core Theme: God's design for human life is not built on chaos or spectacle, but on three clear pillars: practicing justice, loving mercy, and walking humbly with God.\n\nPractical Meaning: True purpose is discovered when daily actions align with fairness, compassion toward others, and a grounded, disciplined spirit."
+      },
+      christ: {
+        ref: "John 14:6 — Summary & Reflection",
+        body: "Core Theme: Jesus Christ presents Himself as the living path to truth, clarity, and spiritual renewal.\n\nPractical Meaning: In Christian teaching, Christ's life and sacrifice bridge the gap between human imperfection and God's love, offering redemption and a clear moral compass."
+      },
+      peace: {
+        ref: "Philippians 4:6–7 — Summary & Reflection",
+        body: "Core Theme: Anxiety loses its grip when replaced by gratitude, prayer, and steady trust.\n\nPractical Meaning: A quiet, reverent mind protects the heart from distraction. Rather than reacting wildly to life's pressures, believers are called to anchor their thoughts in peace."
+      },
+      love: {
+        ref: "1 Corinthians 13:4–7 — Summary & Reflection",
+        body: "Core Theme: Love is defined as an active discipline—patient, kind, humble, and resilient.\n\nPractical Meaning: Healthy churches and communities thrive when love is shown through consistency, forgiveness, and respect rather than pride or selfish ambition."
+      },
+      wisdom: {
+        ref: "Proverbs 3:5–6 — Summary & Reflection",
+        body: "Core Theme: Lasting wisdom begins with humility and trusting in a higher moral order.\n\nPractical Meaning: Relying purely on impulse leads to confusion. Seeking truth and patience allows one's path to become straight and purposeful."
+      }
+    };
+
+    async function fetchScripture(mode) {
+      const topic = document.getElementById('topicSelect').value;
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      const output = document.getElementById('scriptureOutput');
+
+      if (mode === 'heuristic' || !apiKey) {
+        const data = heuristicData[topic];
+        output.innerHTML = `<span class="verse-ref">${data.ref} (Heuristic Mode)</span>${data.body}`;
+        return;
+      }
+
+      output.innerHTML = `<span class="verse-ref">Contacting Gemini API...</span>Please wait while generating your scripture reflection.`;
+
+      try {
+        const prompt = `Provide a clear, thoughtful original reflection (around 120 words, without reproducing long copyrighted translations) on the biblical theme of "${topic}" focusing on Jesus Christ and God's reasoning behind life.`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
+        output.innerHTML = `<span class="verse-ref">Live Gemini Commentary — ${topic.toUpperCase()}</span>${text}`;
+      } catch (err) {
+        const fallback = heuristicData[topic];
+        output.innerHTML = `<span class="verse-ref">${fallback.ref} (Fallback Heuristic Mode — API Error: ${err.message})</span>${fallback.body}`;
+      }
+    }
+
+    // 6. Subcategory Content
+    const subcategories = {
+      jesus: [
+        { title: "Grace & Redemption", text: "In Christian teaching, Jesus Christ restores humanity's relationship with God through compassion, sacrifice, and forgiveness.", tag: "Gospel Core" },
+        { title: "Servant Leadership", text: "Christ taught that true greatness comes from serving others humbly rather than seeking power or recognition.", tag: "Character" },
+        { title: "Truth & Clarity", text: "His parables use everyday situations to reveal honest truths about integrity, motives, and mercy.", tag: "Teachings" }
+      ],
+      purpose: [
+        { title: "Intentional Creation", text: "God's reasoning behind life centers on purposeful design—each person carries value, conscience, and the capacity for good.", tag: "Creation" },
+        { title: "Free Will & Responsibility", text: "Meaningful love and virtue require real choice; humans are given agency to choose wisdom over impulse.", tag: "Agency" },
+        { title: "Growth Through Trials", text: "Difficult seasons refine patience, empathy, and resilience, shaping character for the long term.", tag: "Perseverance" }
+      ],
+      discipline: [
+        { title: "Reverence in Worship", text: "The motto 'No Wild in the Church' reflects a desire for calm, respectful, and focused spaces of reflection.", tag: "Order" },
+        { title: "Self-Control", text: "Restraint and clear boundaries protect both the individual mind and the broader community.", tag: "Discipline" },
+        { title: "Sabbath Rest", text: "Setting aside regular time for worship and rest restores perspective in a fast-moving world.", tag: "Rhythm" }
+      ],
+      community: [
+        { title: "Supporting Neighbors", text: "Local congregations across Vancouver and the Lower Mainland organize food banks, outreach, and mutual aid.", tag: "Outreach" },
+        { title: "Honest Fellowship", text: "Shared gatherings encourage accountability, encouragement, and belonging across generations.", tag: "Unity" },
+        { title: "Peaceful Witness", text: "Faith is lived out daily through kindness, reliability, and respect in workplaces and neighborhoods.", tag: "Action" }
+      ]
+    };
+
+    function renderSubcategory(key, btn) {
+      if (btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const grid = document.getElementById('subcatGrid');
+      grid.innerHTML = subcategories[key].map(item => `
+        <article class="topic-card">
+          <h3>${item.title}</h3>
+          <p>${item.text}</p>
+          <span class="pill">${item.tag}</span>
+        </article>
+      `).join('');
+    }
+    renderSubcategory('jesus');
+  </script>
+</body>
+</html>
