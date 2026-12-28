@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NO WILD IN THE CHURCH — Vancouver &amp; Lower Mainland Map</title>
+  <title>NO WILD IN THE CHURCH — Rainbow Edition</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -15,28 +15,31 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #f4f6f9;
-      color: #1a2233;
+      background: linear-gradient(135deg, #fff1f2 0%, #fef9c3 25%, #dcfce7 50%, #dbeafe 75%, #f3e8ff 100%);
+      color: #22143a;
       line-height: 1.5;
+      min-height: 100vh;
     }
 
     header {
-      background: #1e3a5f;
+      background: linear-gradient(90deg, #ff6b6b, #feca57, #1dd1a1, #54a0ff, #5f27cd);
       color: #ffffff;
-      padding: 1.25rem 1.75rem;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      padding: 1.35rem 1.75rem;
+      box-shadow: 0 8px 24px rgba(95, 39, 205, 0.25);
     }
 
     header h1 {
-      font-size: 1.65rem;
+      font-size: 1.75rem;
       letter-spacing: 0.08em;
       font-weight: 800;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
     }
 
     header p {
-      font-size: 0.9rem;
-      opacity: 0.9;
+      font-size: 0.92rem;
+      opacity: 0.96;
       margin-top: 0.2rem;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
     }
 
     main {
@@ -56,10 +59,10 @@
     }
 
     .sidebar {
-      background: #ffffff;
-      border: 1px solid #d6dde8;
-      border-radius: 12px;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #d8b4fe;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(139, 92, 246, 0.16);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -67,8 +70,8 @@
 
     .sidebar-header {
       padding: 0.9rem 1rem;
-      border-bottom: 1px solid #d6dde8;
-      background: #edf1f7;
+      border-bottom: 1px solid #d8b4fe;
+      background: linear-gradient(135deg, #f5f0ff, #fdf2f8);
       display: flex;
       flex-direction: column;
       gap: 0.6rem;
@@ -79,13 +82,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      color: #4c1d95;
     }
 
     .count-badge {
-      background: #2c5282;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
       color: #ffffff;
       font-size: 0.72rem;
-      padding: 0.15rem 0.55rem;
+      padding: 0.15rem 0.6rem;
       border-radius: 999px;
     }
 
@@ -97,9 +101,9 @@
     .search-input, .city-select {
       padding: 0.48rem 0.65rem;
       border-radius: 8px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #c4b5fd;
       background: #ffffff;
-      color: #1a2233;
+      color: #22143a;
       font-size: 0.85rem;
       outline: none;
     }
@@ -121,29 +125,32 @@
       padding: 0.7rem 0.8rem;
       border-radius: 10px;
       border: 1px solid transparent;
-      background: #f8fafc;
+      background: #faf5ff;
       cursor: pointer;
       transition: all 0.18s ease;
     }
 
     .church-item:hover {
-      border-color: #2c5282;
+      border-color: #a855f7;
       transform: translateX(3px);
+      background: #f3e8ff;
     }
 
     .church-item.active {
-      border-color: #2c5282;
-      background: #edf1f7;
+      border-color: #ec4899;
+      background: linear-gradient(135deg, #fdf2f8, #f3e8ff);
+      box-shadow: 0 2px 10px rgba(168, 85, 247, 0.2);
     }
 
     .church-name {
       font-weight: 700;
       font-size: 0.9rem;
+      color: #2e1065;
     }
 
     .church-meta {
       font-size: 0.78rem;
-      color: #5a6782;
+      color: #6b21a8;
       margin-top: 0.15rem;
       display: flex;
       justify-content: space-between;
@@ -152,16 +159,16 @@
 
     .church-times {
       font-size: 0.76rem;
-      color: #2c5282;
+      color: #db2777;
       margin-top: 0.25rem;
       font-weight: 600;
     }
 
     .map-container {
-      background: #e2e8f0;
-      border: 1px solid #d6dde8;
-      border-radius: 12px;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      background: #ffffff;
+      border: 2px solid #d8b4fe;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(139, 92, 246, 0.18);
       overflow: hidden;
     }
 
@@ -177,22 +184,22 @@
     }
 
     .card {
-      background: #ffffff;
-      border: 1px solid #d6dde8;
-      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #d8b4fe;
+      border-radius: 14px;
       padding: 1.25rem 1.4rem;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 10px 28px rgba(139, 92, 246, 0.16);
     }
 
     .card h2 {
       font-size: 1.15rem;
       margin-bottom: 0.35rem;
-      color: #2c5282;
+      color: #6d28d9;
     }
 
     .card-sub {
       font-size: 0.85rem;
-      color: #5a6782;
+      color: #5b21b6;
       margin-bottom: 1rem;
     }
 
@@ -208,9 +215,9 @@
       min-width: 180px;
       padding: 0.55rem 0.75rem;
       border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #1a2233;
+      border: 1px solid #c4b5fd;
+      background: #ffffff;
+      color: #22143a;
       font-size: 0.85rem;
     }
 
@@ -218,7 +225,7 @@
       padding: 0.55rem 1rem;
       border-radius: 8px;
       border: none;
-      background: #2c5282;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
       color: #ffffff;
       font-weight: 600;
       font-size: 0.85rem;
@@ -226,22 +233,22 @@
     }
 
     .btn:hover {
-      background: #1e3a5f;
+      opacity: 0.92;
     }
 
     .btn-outline {
-      background: transparent;
-      color: #2c5282;
-      border: 1px solid #2c5282;
+      background: #ffffff;
+      color: #7c3aed;
+      border: 1px solid #8b5cf6;
     }
 
     .btn-outline:hover {
-      background: #edf1f7;
+      background: #f5f3ff;
     }
 
     .scripture-box {
-      background: #edf1f7;
-      border-left: 4px solid #2c5282;
+      background: linear-gradient(135deg, #f5f3ff, #fdf2f8);
+      border-left: 4px solid #ec4899;
       padding: 1rem;
       border-radius: 0 10px 10px 0;
       margin-top: 0.75rem;
@@ -250,7 +257,7 @@
     .scripture-ref {
       font-weight: 700;
       font-size: 0.92rem;
-      color: #2c5282;
+      color: #6d28d9;
       margin-bottom: 0.3rem;
     }
 
@@ -261,7 +268,7 @@
 
     .scripture-mode {
       font-size: 0.72rem;
-      color: #5a6782;
+      color: #7c3aed;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -274,20 +281,20 @@
     }
 
     .tab-btn {
-      padding: 0.4rem 0.8rem;
+      padding: 0.4rem 0.85rem;
       border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #1a2233;
+      border: 1px solid #c4b5fd;
+      background: #faf5ff;
+      color: #4c1d95;
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
     }
 
     .tab-btn.active {
-      background: #2c5282;
+      background: linear-gradient(90deg, #8b5cf6, #3b82f6);
       color: #ffffff;
-      border-color: #2c5282;
+      border-color: transparent;
     }
 
     .tab-content {
@@ -313,7 +320,7 @@
       text-align: center;
       padding: 1.25rem;
       font-size: 0.82rem;
-      color: #5a6782;
+      color: #5b21b6;
     }
 
     @media (max-width: 980px) {
@@ -337,7 +344,7 @@
 
   <header>
     <h1>NO WILD IN THE CHURCH</h1>
-    <p>Interactive Map of 100 Churches Across Vancouver &amp; the Lower Mainland, British Columbia</p>
+    <p>Interactive Rainbow Map of 100 Churches Across Vancouver &amp; the Lower Mainland, British Columbia</p>
   </header>
 
   <main>
@@ -563,6 +570,7 @@
       { name: "Sacred Heart Parish Delta", city: "Delta", denom: "Catholic", lat: 49.0885, lng: -123.0805, times: "Sun 9:00 AM, 11:00 AM" }
     ];
 
+    // Zero-API-key OpenStreetMap tiles
     const map = L.map("map", { zoomControl: true }).setView([49.235, -122.98], 11);
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -597,10 +605,10 @@
           .addTo(map)
           .bindPopup(`
             <div style="min-width:190px;">
-              <strong style="font-size:0.95rem;">${church.name}</strong><br/>
-              <span style="font-size:0.8rem;color:#5a6782;">${church.denom} &bull; ${church.city}, BC</span>
-              <hr style="margin:6px 0;border:none;border-top:1px solid #cbd5e1;"/>
-              <div style="font-size:0.82rem;"><strong>Worship:</strong> ${church.times}</div>
+              <strong style="font-size:0.95rem;color:#4c1d95;">${church.name}</strong><br/>
+              <span style="font-size:0.8rem;color:#6b21a8;">${church.denom} &bull; ${church.city}, BC</span>
+              <hr style="margin:6px 0;border:none;border-top:1px solid #d8b4fe;"/>
+              <div style="font-size:0.82rem;color:#22143a;"><strong>Worship:</strong> ${church.times}</div>
             </div>
           `);
 
